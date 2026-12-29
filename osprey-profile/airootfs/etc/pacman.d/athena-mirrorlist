@@ -1,0 +1,9 @@
+# Athena OS mirrorlist (for Athena desktop environment packages)
+# Worldwide
+Server = https://hub.athenaos.org/$repo/os/$arch
+
+# Germany
+Server = https://ftp.halifax.rwth-aachen.de/$repo/os/$arch
+
+# Netherlands
+Server = https://sync.athenaos.org/$repo/os/$arch

@@ -1,6 +1,6 @@
 # Osprey OS — Build & Profile Guide
 
-Osprey OS is a lean Purple Team pentesting and host-defense Linux distribution built on a **CachyOS (`x86-64-v3`) + BlackArch** base, with **GRUB** (+ Syslinux BIOS) for the Live ISO and **Limine** for the installed system via Calamares.
+Osprey OS is a lean Purple Team pentesting and host-defense Linux distribution built on an **Athena/CachyOS (`x86-64-v3`) + BlackArch** base, with **GRUB** (+ Syslinux BIOS) for the Live ISO, **`dory`** as the installer (offering all 16 Athena OS desktop environments), and **Limine + Athena-style signed UKIs** for the installed system.
 
 > **No `systemd-boot`:** There is intentionally no `efiboot/` directory or `systemd-boot` configuration anywhere in `osprey-profile/`.
 
@@ -14,11 +14,14 @@ Osprey OS is a lean Purple Team pentesting and host-defense Linux distribution b
   - `packages.x86_64` — lean base with `linux-aegis-offensive` (7.4.0, CachyOS-based kernel with pentesting/AppArmor configs), `limine`, `limine-mkinitcpio-hook`, `limine-snapper-sync`, `systemd-ukify`/`sbsigntools`/`sbctl`/`tpm2-tools`, wireless/monitor-mode essentials, `audit`/`bpf`/Qt6 runtime, and QEMU/KVM + Podman/Distrobox.
   - `grub/grub.cfg` & `grub/loopback.cfg` — UEFI Live ISO GRUB menus booting `vmlinuz-linux-aegis-offensive`.
   - `syslinux/` — legacy BIOS Syslinux menus.
-  - `airootfs/etc/default/limine` — defaults for `limine-mkinitcpio-hook`, `limine-snapper-sync`, and `ENABLE_ENROLL_LIMINE_CONFIG=yes`.
-  - `airootfs/usr/local/bin/rebuild-ukis` — adapted from Athena OS `uki/rebuild-ukis` (MIT license preserved); builds/signs UKIs (`ukify` + `sbsign` + optional TPM2 PCR measurement) into `/boot/EFI/Osprey/<kernel>.efi`, syncs Limine v12 `protocol: efi` entries into `/boot/limine.conf`, and re-enrolls Limine's config BLAKE2B checksum.
+  - `airootfs/etc/pacman.conf` & `airootfs/etc/pacman.d/*` — CachyOS v3, Arch, BlackArch, Athena (for DE configs), and Chaotic-AUR mirrorlists + keyring hook.
+  - `airootfs/etc/default/limine` — defaults for `limine-mkinitcpio-hook`, `limine-snapper-sync`, `ESP_PATH="/efi"` (matching `dory`), and `ENABLE_ENROLL_LIMINE_CONFIG=yes`.
+  - `airootfs/usr/local/bin/rebuild-ukis` — adapted from Athena OS `uki/rebuild-ukis` (MIT license preserved); auto-detects `/efi` (falling back to `/boot`), builds/signs UKIs (`ukify` + `sbsign` + optional TPM2 PCR measurement) into `<ESP>/EFI/Osprey/<kernel>.efi`, syncs Limine v12 `protocol: efi` entries into `<ESP>/limine.conf`, and re-enrolls Limine's config BLAKE2B checksum.
   - `airootfs/etc/pacman.d/hooks/{90-rebuild-ukis,95-amd-ucode,95-intel-ucode}.hook` — aligned pacman hooks calling `/usr/local/bin/rebuild-ukis` (skipped safely during Live ISO builds where `/etc/kernel/cmdline` is absent).
-  - `airootfs/etc/calamares/` — Calamares configs setting `efiBootLoader: "limine"` and a `4096M` `/boot` EFI partition with Btrfs default.
   - `airootfs/etc/sysctl.d/90-osprey-security.conf` — Purple Team `inotify`/eBPF/hardening defaults.
+- `dory/` — Athena OS's Rust terminal installer modified to deploy **Limine + signed UKIs (+ shim MOK)** to `/efi` instead of `systemd-boot`, while keeping **all 16 Athena OS desktop environments**:
+  - Athena-configured: GNOME (`athena-gnome-config`), KDE Plasma (`athena-plasma-base`), Cinnamon (`athena-cinnamon-base`), MATE (`athena-mate-base`), XFCE Refined (`athena-xfce-refined`), XFCE Picom (`athena-xfce-picom`), Bspwm (`athena-bspwm-config`).
+  - Upstream Arch/CachyOS: Hyprland, Sway, i3, Budgie, LXQt, Awesome, Herbstluftwm, Enlightenment, Onyx.
 - `meta-packages/` — PKGBUILDs for `osprey-recon`, `osprey-web`, `osprey-reversing`, and `osprey-defense`.
 
 ## Secure Boot (Installed System: Limine + Signed UKIs)
@@ -85,6 +88,6 @@ run_archiso -u -i out/osprey-*.iso
 
 ## Next Steps
 
-- Add your desktop environment (e.g., KDE Plasma or Hyprland/Sway) and uncomment `cachyos-calamares` + `cachyos-calamares-config` once verified in your CachyOS mirror.
-- Package your C++/Qt6 Osprey threat-detection app as `osprey-app` in a local repo (`file:///opt/osprey-repo`) and uncomment it in `osprey-profile/packages.x86_64`.
+- Build and package your modified `./dory/` (`cargo build --release`) into `/opt/osprey-repo` as `osprey-dory`, and uncomment it in `osprey-profile/packages.x86_64`. Do **not** install Athena's upstream `dory` package (it still deploys `systemd-boot`).
+- Package your C++/Qt6 Osprey threat-detection app as `osprey-app` in `/opt/osprey-repo` and uncomment it in `osprey-profile/packages.x86_64`.
 - Uncomment any out-of-tree DKMS wireless drivers your test adapters require.

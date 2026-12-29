@@ -5,8 +5,10 @@ Type = Package
 Target = archlinux-keyring
 Target = cachyos-keyring
 Target = blackarch-keyring
+Target = athena-keyring
+Target = chaotic-keyring
 
 [Action]
-Description = Initializing and populating Arch, CachyOS, and BlackArch pacman keyrings...
+Description = Initializing and populating Arch, CachyOS, BlackArch, Athena, and Chaotic keyrings...
 When = PostTransaction
-Exec = /usr/bin/bash -c 'pacman-key --init && pacman-key --populate archlinux cachyos blackarch'
+Exec = /usr/bin/bash -c 'pacman-key --init && pacman-key --populate archlinux cachyos blackarch athena chaotic'

@@ -10,7 +10,15 @@ set -euo pipefail
 
 # --- Config ---------------------------------------------------------------
 
-ESP_ROOT="${ESP_ROOT:-/boot}"
+# Auto-detect dory's /efi ESP layout, falling back to /boot if /efi is absent.
+if [[ -z "${ESP_ROOT:-}" ]]; then
+  if [[ -d /efi/EFI/Osprey || -f /efi/limine.conf || -d /efi/EFI ]]; then
+    ESP_ROOT="/efi"
+  else
+    ESP_ROOT="/boot"
+  fi
+fi
+KERNEL_DIR="${KERNEL_DIR:-/boot}"
 ESP_DIR="${ESP_DIR:-${ESP_ROOT}/EFI/Osprey}"
 LIMINE_CONF="${LIMINE_CONF:-${ESP_ROOT}/limine.conf}"
 LIMINE_DEFAULTS="${LIMINE_DEFAULTS:-/etc/default/limine}"
@@ -84,21 +92,21 @@ fi
 # --- Build & sign all UKIs ------------------------------------------------
 
 MICROCODE=()
-if [[ -f "${ESP_ROOT}/intel-ucode.img" ]]; then
-  MICROCODE+=( --initrd "${ESP_ROOT}/intel-ucode.img" )
+if [[ -f "${KERNEL_DIR}/intel-ucode.img" ]]; then
+  MICROCODE+=( --initrd "${KERNEL_DIR}/intel-ucode.img" )
 fi
-if [[ -f "${ESP_ROOT}/amd-ucode.img" ]]; then
-  MICROCODE+=( --initrd "${ESP_ROOT}/amd-ucode.img" )
+if [[ -f "${KERNEL_DIR}/amd-ucode.img" ]]; then
+  MICROCODE+=( --initrd "${KERNEL_DIR}/amd-ucode.img" )
 fi
 
 BUILT_ENTRIES=()
 
-for vmlinuz in "${ESP_ROOT}"/vmlinuz-*; do
+for vmlinuz in "${KERNEL_DIR}"/vmlinuz-*; do
   [[ -e "${vmlinuz}" ]] || continue
 
-  kbase="$(basename "${vmlinuz}")"          # e.g. vmlinuz-linux-cachyos
-  kname="${kbase#vmlinuz-}"                 # e.g. linux-cachyos
-  initrd="${ESP_ROOT}/initramfs-${kname}.img"
+  kbase="$(basename "${vmlinuz}")"          # e.g. vmlinuz-linux-aegis-offensive
+  kname="${kbase#vmlinuz-}"                 # e.g. linux-aegis-offensive
+  initrd="${KERNEL_DIR}/initramfs-${kname}.img"
   out="${ESP_DIR}/${kname}.efi"
 
   if [[ ! -f "${initrd}" ]]; then

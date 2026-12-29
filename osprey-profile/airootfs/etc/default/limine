@@ -1,8 +1,8 @@
 # Limine bootloader defaults for the INSTALLED Osprey OS system
 # Used by limine-mkinitcpio-hook and limine-snapper-sync (never systemd-boot).
 
-# Mount point of the EFI System Partition (recommend >= 4096 MiB in Calamares)
-ESP_PATH="/boot"
+# Mount point of the EFI System Partition (dory creates and mounts ESP at /efi)
+ESP_PATH="/efi"
 
 # Kernel command line appended to generated entries
 # Calamares replaces/augments root= automatically for the target disk.

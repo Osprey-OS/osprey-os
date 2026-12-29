@@ -1,0 +1,2 @@
+# Chaotic-AUR mirrorlist (used by Athena OS desktop / dory packages)
+Server = https://cdn-mirror.chaotic.cx/$repo/$arch

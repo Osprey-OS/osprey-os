@@ -63,6 +63,7 @@ systemd-ukify
 sbsigntools
 sbctl
 mokutil
+shim-signed
 tpm2-tools
 
 #######################################################
@@ -73,6 +74,11 @@ cachyos-mirrorlist
 cachyos-v3-mirrorlist
 blackarch-keyring
 blackarch-mirrorlist
+athena-keyring
+athena-mirrorlist
+chaotic-keyring
+chaotic-mirrorlist
+rate-mirrors
 
 #######################################################
 ###           NETWORKING & WIRELESS (MONITOR)       ###
@@ -138,12 +144,25 @@ noto-fonts
 noto-fonts-emoji
 
 #######################################################
-###            INSTALLER (CALAMARES)                ###
+###         ACCESSIBILITY (DORY SPEECH SUPPORT)    ###
 #######################################################
-# CachyOS's Calamares fork provides native Limine deployment support.
-# Uncomment once cachyos repo is verified on the build host:
-# cachyos-calamares
-# cachyos-calamares-config
+alsa-utils
+brltty
+espeakup
+rhvoice
+rhvoice-voice-slt
+speech-dispatcher
+
+#######################################################
+###             INSTALLER (DORY — LIMINE)           ###
+#######################################################
+# Built from ./dory/ (modified to install Limine + signed UKIs instead of
+# systemd-boot, while offering ALL 16 Athena OS desktop environments:
+#   GNOME, KDE Plasma, Cinnamon, MATE, XFCE Refined, XFCE Picom, Bspwm,
+#   Hyprland, Sway, i3, Budgie, LXQt, Awesome, Herbstluftwm, Enlightenment, Onyx)
+# Do NOT install upstream Athena's stock `dory` package (it installs systemd-boot).
+# Publish your built ./dory/ binary/package into [osprey-local] and uncomment:
+# osprey-dory
 
 #######################################################
 ###         CUSTOM OSPREY META-PACKAGES             ###

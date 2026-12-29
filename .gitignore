@@ -1,0 +1,11 @@
+# archiso build artifacts
+work/
+out/
+*.iso
+
+# makepkg build artifacts
+meta-packages/*/src/
+meta-packages/*/pkg/
+*.pkg.tar.zst
+*.pkg.tar.xz
+*.log

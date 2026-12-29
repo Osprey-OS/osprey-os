@@ -1,0 +1,24 @@
+# Maintainer: Osprey OS
+pkgname=osprey-reversing
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Osprey OS meta-package for binary analysis and reverse engineering"
+arch=('any')
+license=('MIT')
+depends=(
+  'radare2'
+  'gdb'
+  'ltrace'
+  'strace'
+  'binwalk'
+  'binutils'
+  'patchelf'
+  'checksec'
+  'python'
+)
+optdepends=(
+  'ghidra: software reverse engineering framework'
+  'rizin: reverse engineering framework fork of radare2'
+  'cutter: Qt-based GUI for Rizin'
+  'imhex: hex editor for reverse engineers'
+)

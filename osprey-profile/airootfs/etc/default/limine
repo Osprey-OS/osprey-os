@@ -1,0 +1,22 @@
+# Limine bootloader defaults for the INSTALLED Osprey OS system
+# Used by limine-mkinitcpio-hook and limine-snapper-sync (never systemd-boot).
+
+# Mount point of the EFI System Partition (recommend >= 4096 MiB in Calamares)
+ESP_PATH="/boot"
+
+# Kernel command line appended to generated entries
+# Calamares replaces/augments root= automatically for the target disk.
+KERNEL_CMDLINE[default]="quiet nowatchdog rw"
+KERNEL_CMDLINE[fallback]="rw"
+
+# Ordering of generated boot entries
+BOOT_ORDER="*, *lts, *fallback, Snapshots"
+
+# Maximum number of Btrfs snapshots synced into the Limine menu
+MAX_SNAPSHOT_ENTRIES=8
+LIMIT_USAGE_PERCENT=85
+
+# Secure Boot config integrity (BLAKE2B hash embedded into Limine EFI binary).
+# Signed UKIs at boot():/EFI/Osprey/<kernel>.efi are loaded via `protocol: efi`
+# and verified directly by UEFI firmware against your enrolled MOK/sbctl keys.
+ENABLE_ENROLL_LIMINE_CONFIG=yes

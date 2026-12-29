@@ -1,0 +1,23 @@
+# Maintainer: Osprey OS
+pkgname=osprey-web
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Osprey OS meta-package for web application security testing"
+arch=('any')
+license=('MIT')
+depends=(
+  'ffuf'
+  'gobuster'
+  'sqlmap'
+  'nikto'
+  'httpx'
+  'nuclei'
+  'curl'
+  'jq'
+)
+optdepends=(
+  'burpsuite: intercepting web proxy (BlackArch)'
+  'zaproxy: OWASP ZAP web scanner'
+  'wfuzz: web application fuzzer'
+  'seclists: collection of wordlists (BlackArch)'
+)

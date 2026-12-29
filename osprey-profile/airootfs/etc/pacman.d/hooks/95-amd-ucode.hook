@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = amd-ucode
+
+[Action]
+Description = Rebuilding signed Osprey OS UKI(s) after amd-ucode change...
+When = PostTransaction
+Exec = /usr/local/bin/rebuild-ukis

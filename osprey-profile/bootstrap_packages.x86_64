@@ -1,0 +1,8 @@
+arch-install-scripts
+base
+coreutils
+grep
+gzip
+pacman
+sed
+util-linux

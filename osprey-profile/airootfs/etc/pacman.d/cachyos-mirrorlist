@@ -1,0 +1,4 @@
+# CachyOS standard mirrorlist for Osprey OS
+Server = https://mirror.cachyos.org/repo/$arch/$repo
+Server = https://nl.cachyos.org/repo/$arch/$repo
+Server = https://us.cachyos.org/repo/$arch/$repo

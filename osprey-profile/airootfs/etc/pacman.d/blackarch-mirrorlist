@@ -1,0 +1,4 @@
+# BlackArch mirrorlist for Osprey OS
+Server = https://mirror.math.princeton.edu/pub/blackarch/$repo/os/$arch
+Server = https://ftp.halifax.rwth-aachen.de/blackarch/$repo/os/$arch
+Server = https://www.mirrorservice.org/sites/blackarch.org/blackarch/$repo/os/$arch

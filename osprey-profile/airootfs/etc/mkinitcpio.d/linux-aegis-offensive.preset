@@ -1,0 +1,8 @@
+# mkinitcpio preset file for linux-aegis-offensive on Osprey OS Live ISO
+
+PRESETS=('archiso')
+
+ALL_kver='/boot/vmlinuz-linux-aegis-offensive'
+ALL_config='/etc/mkinitcpio.conf'
+
+archiso_image="/boot/initramfs-linux-aegis-offensive.img"

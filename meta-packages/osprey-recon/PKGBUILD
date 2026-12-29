@@ -1,0 +1,25 @@
+# Maintainer: Osprey OS
+pkgname=osprey-recon
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Osprey OS meta-package for reconnaissance and network discovery"
+arch=('any')
+license=('MIT')
+depends=(
+  'nmap'
+  'rustscan'
+  'masscan'
+  'whois'
+  'dnsutils'
+  'traceroute'
+  'tcpdump'
+  'wireshark-cli'
+  'arp-scan'
+  'netdiscover'
+)
+optdepends=(
+  'amass: attack surface mapping and subdomain discovery'
+  'subfinder: fast passive subdomain enumeration'
+  'theharvester: OSINT gathering'
+  'wireshark-qt: graphical packet analyzer'
+)

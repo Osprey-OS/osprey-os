@@ -1,0 +1,26 @@
+# Maintainer: Osprey OS
+pkgname=osprey-defense
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Osprey OS Purple Team defense, monitoring, and auditing meta-package"
+arch=('any')
+license=('MIT')
+depends=(
+  'audit'
+  'bpf'
+  'bpftool'
+  'libbpf'
+  'lynis'
+  'rkhunter'
+  'aide'
+  'osquery'
+  'suricata'
+  'nftables'
+  'lsof'
+)
+optdepends=(
+  'yara: pattern matching for malware research'
+  'chkrootkit: rootkit detection utility'
+  'zeek: network security monitor (BlackArch)'
+  'fail2ban: intrusion prevention framework'
+)

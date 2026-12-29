@@ -1,0 +1,6 @@
+# CachyOS x86-64-v3 mirrorlist for Osprey OS
+# Uses literal x86_64_v3 for compatibility with both CachyOS and stock Arch pacman.
+Server = https://mirror.cachyos.org/repo/x86_64_v3/$repo
+Server = https://nl.cachyos.org/repo/x86_64_v3/$repo
+Server = https://us.cachyos.org/repo/x86_64_v3/$repo
+Server = https://aur.cachyos.org/repo/x86_64_v3/$repo

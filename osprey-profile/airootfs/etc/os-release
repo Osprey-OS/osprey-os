@@ -1,0 +1,8 @@
+NAME="Osprey OS"
+PRETTY_NAME="Osprey OS (Purple Team / CachyOS Base)"
+ID=osprey
+ID_LIKE="cachyos arch"
+BUILD_ID=rolling
+ANSI_COLOR="38;2;0;180;216"
+HOME_URL="https://github.com/osprey-os"
+LOGO=osprey

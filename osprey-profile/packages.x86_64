@@ -1,0 +1,157 @@
+#######################################################
+###               BASE SYSTEM & KERNEL              ###
+#######################################################
+base
+base-devel
+# Athena's CachyOS-based pentesting kernel (BORE, -O3, 1000Hz, AppArmor enabled).
+# Built from ./linux-aegis/ (updated to 7.4.0) — serve via [osprey-local] or [athena].
+linux-aegis-offensive
+linux-aegis-offensive-headers
+# Optional hardened variant (BORE + hardening patches + strict module signing):
+# linux-aegis-hardened
+# linux-aegis-hardened-headers
+linux-firmware
+amd-ucode
+intel-ucode
+sof-firmware
+arch-install-scripts
+mkinitcpio
+mkinitcpio-archiso
+squashfs-tools
+erofs-utils
+dosfstools
+e2fsprogs
+btrfs-progs
+lvm2
+snapper
+sudo
+polkit
+nano
+vim
+git
+curl
+wget
+rsync
+pv
+jq
+ripgrep
+fd
+tmux
+zsh
+bash-completion
+usbutils
+pciutils
+nvme-cli
+parted
+gptfdisk
+testdisk
+
+#######################################################
+###            BOOTLOADERS (NO systemd-boot)        ###
+#######################################################
+# GRUB + Syslinux power the Live ISO; Limine powers the installed system.
+grub
+syslinux
+efibootmgr
+os-prober
+edk2-shell
+limine
+limine-mkinitcpio-hook
+limine-snapper-sync
+# Secure Boot + Athena-style signed UKI pipeline (used by /usr/local/bin/rebuild-ukis)
+systemd-ukify
+sbsigntools
+sbctl
+mokutil
+tpm2-tools
+
+#######################################################
+###              REPOSITORIES & KEYRINGS            ###
+#######################################################
+cachyos-keyring
+cachyos-mirrorlist
+cachyos-v3-mirrorlist
+blackarch-keyring
+blackarch-mirrorlist
+
+#######################################################
+###           NETWORKING & WIRELESS (MONITOR)       ###
+#######################################################
+networkmanager
+network-manager-applet
+wpa_supplicant
+wireless_tools
+iw
+ethtool
+aircrack-ng
+tcpdump
+iproute2
+dnsutils
+openbsd-netcat
+openssh
+nftables
+ufw
+# Uncomment out-of-tree DKMS wireless drivers as needed for your adapters:
+# dkms
+# rtl88xxau-aircrack-dkms-git
+# rtl8821cu-morrownr-dkms-git
+
+#######################################################
+###         PURPLE TEAM / OSPREY APP RUNTIME        ###
+#######################################################
+# Core monitoring & auditing stack (fanotify / inotify / eBPF)
+audit
+bpf
+bpftool
+libbpf
+strace
+lsof
+# Qt6 runtime libraries for the Osprey C++/Qt6 threat-detection app
+qt6-base
+qt6-declarative
+qt6-svg
+qt6-wayland
+
+#######################################################
+###            LAB, ISOLATION & CONTAINERS          ###
+#######################################################
+qemu-full
+libvirt
+dnsmasq
+virt-manager
+podman
+distrobox
+slirp4netns
+fuse-overlayfs
+
+#######################################################
+###               AUDIO & DESKTOP BASE              ###
+#######################################################
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+mesa
+ttf-jetbrains-mono
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+
+#######################################################
+###            INSTALLER (CALAMARES)                ###
+#######################################################
+# CachyOS's Calamares fork provides native Limine deployment support.
+# Uncomment once cachyos repo is verified on the build host:
+# cachyos-calamares
+# cachyos-calamares-config
+
+#######################################################
+###         CUSTOM OSPREY META-PACKAGES             ###
+#######################################################
+# Build from ./meta-packages/ and serve via a local repo in pacman.conf
+# (e.g. file:///path/to/osprey-repo), then uncomment:
+# osprey-app
+# osprey-defense
+# osprey-recon
+# osprey-web
+# osprey-reversing

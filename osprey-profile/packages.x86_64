@@ -49,10 +49,10 @@ testdisk
 #######################################################
 ###            BOOTLOADERS (NO systemd-boot)        ###
 #######################################################
-# GRUB + Syslinux power the Live ISO. Limine powers the installed system:
-# `limine-mkinitcpio-hook` and `limine-snapper-sync` are installed by dory
-# onto the target system (not in the Live ISO chroot, where /efi does not exist
-# and those hooks override mkinitcpio and break initramfs generation).
+# GRUB + Syslinux power the Live ISO. Installed systems use Limine + shim +
+# Athena-style signed UKIs built by dory and updated via /usr/local/bin/rebuild-ukis
+# (intentionally omitting `limine-mkinitcpio-hook` and `limine-snapper-sync`,
+# which override Arch's `90-mkinitcpio-install.hook` and conflict with /boot UKIs).
 grub
 syslinux
 efibootmgr

@@ -181,10 +181,19 @@ EOF
   echo ">> Synced ${#BUILT_ENTRIES[@]} UKI entry/entries into ${LIMINE_CONF}"
 fi
 
-# --- Re-enroll Limine config BLAKE2B checksum (if enabled) ----------------
+# --- Re-enroll Limine config BLAKE2B checksum & re-sign (if enabled) -------
 
 if [[ -f "${LIMINE_DEFAULTS}" ]] && grep -Eq '^ENABLE_ENROLL_LIMINE_CONFIG="?yes"?' "${LIMINE_DEFAULTS}"; then
-  if command -v limine-enroll-config >/dev/null 2>&1; then
+  LIMINE_EFI="${ESP_ROOT}/EFI/Limine/BOOTX64.EFI"
+  if [[ -f "${LIMINE_EFI}" && -f "${LIMINE_CONF}" && "${DO_SIGN}" == "true" ]] && command -v limine >/dev/null 2>&1 && command -v b2sum >/dev/null 2>&1; then
+    echo ">> Re-enrolling Limine config BLAKE2B checksum and re-signing Limine..."
+    HASH="$(b2sum "${LIMINE_CONF}" | awk '{print $1}')"
+    limine enroll-config "${LIMINE_EFI}" "${HASH}"
+    sbsign --key "${SB_KEY}" --cert "${SB_CRT}" --output "${LIMINE_EFI}" "${LIMINE_EFI}"
+    if [[ -f "${ESP_ROOT}/EFI/BOOT/grubx64.efi" ]]; then
+      install -m 644 "${LIMINE_EFI}" "${ESP_ROOT}/EFI/BOOT/grubx64.efi"
+    fi
+  elif command -v limine-enroll-config >/dev/null 2>&1; then
     echo ">> Re-enrolling Limine config BLAKE2B checksum..."
     limine-enroll-config || echo ">> Warning: limine-enroll-config returned non-zero (enroll keys via sbctl first)." >&2
   fi

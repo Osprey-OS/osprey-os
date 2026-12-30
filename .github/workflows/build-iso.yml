@@ -162,6 +162,23 @@ jobs:
           echo "  ${R2_PUBLIC_URL%/}/iso/${LATEST_ISO}"
           echo "  ${R2_PUBLIC_URL%/}/iso/${LATEST_ISO}.sha256"
 
+          # Delete any older versioned ISOs & checksums from R2 (keep new build + latest alias)
+          echo "Checking for old ISOs in s3://${R2_BUCKET}/iso/..."
+          aws s3 ls "s3://${R2_BUCKET}/iso/" --endpoint-url "${R2_ENDPOINT}" \
+            | awk '{print $4}' \
+            | grep -E '^osprey-os-.*\.iso(\.sha256)?$' \
+            | while read -r remote; do
+                case "${remote}" in
+                  "${ISO_BASE}"|"${ISO_BASE}.sha256"|"${LATEST_ISO}"|"${LATEST_ISO}.sha256")
+                    echo "  KEEP  : ${remote}"
+                    ;;
+                  *)
+                    echo "  DELETE: ${remote}"
+                    aws s3 rm "s3://${R2_BUCKET}/iso/${remote}" --endpoint-url "${R2_ENDPOINT}"
+                    ;;
+                esac
+              done
+
       - name: Upload checksum & El Torito report
         uses: actions/upload-artifact@v7
         with:

@@ -161,8 +161,7 @@ speech-dispatcher
 #   GNOME, KDE Plasma, Cinnamon, MATE, XFCE Refined, XFCE Picom, Bspwm,
 #   Hyprland, Sway, i3, Budgie, LXQt, Awesome, Herbstluftwm, Enlightenment, Onyx)
 # Do NOT install upstream Athena's stock `dory` package (it installs systemd-boot).
-# Publish your built ./dory/ binary/package into [osprey-local] and uncomment:
-# osprey-dory
+osprey-dory
 
 #######################################################
 ###         CUSTOM OSPREY META-PACKAGES             ###

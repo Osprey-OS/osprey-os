@@ -3,21 +3,11 @@ name: Build Osprey OS ISO
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "GitHub Release tag (defaults to date-based tag like v2026.12.30)"
-        required: false
-        type: string
-        default: ""
-      create_release:
-        description: "Publish built ISO to GitHub Releases in jacksonstewart/osprey-os"
+      upload_to_r2:
+        description: "Upload built ISO + SHA-256 + latest alias to Cloudflare R2 (requires R2_* secrets)"
         required: false
         type: boolean
         default: true
-      upload_to_r2:
-        description: "Also upload built ISO + SHA-256 to Cloudflare R2 (requires R2_* secrets)"
-        required: false
-        type: boolean
-        default: false
       upload_artifact:
         description: "Also upload ISO as a 1-day GitHub Actions artifact"
         required: false
@@ -28,7 +18,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: osprey-iso-build
@@ -42,7 +32,6 @@ jobs:
       image: archlinux:base-devel
       options: --privileged
     env:
-      GH_TOKEN: ${{ github.token }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -58,8 +47,7 @@ jobs:
           set -euo pipefail
           pacman-key --init
           pacman -Syu --noconfirm --needed \
-            archiso grub syslinux libisoburn dosfstools mtools squashfs-tools \
-            github-cli aws-cli curl
+            archiso grub syslinux libisoburn dosfstools mtools squashfs-tools aws-cli curl
 
       - name: Trust third-party repository keyrings
         run: |
@@ -136,83 +124,43 @@ jobs:
           (cd out && sha256sum "${ISO_BASE}" > "${ISO_BASE}.sha256")
           cat "out/${ISO_BASE}.sha256"
 
-      - name: Publish to GitHub Releases
-        if: inputs.create_release != false
-        env:
-          INPUT_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          ISO="$(ls out/osprey-os-*.iso | head -n 1)"
-          ISO_BASE="$(basename "${ISO}")"
-          ISO_BYTES="$(stat -c '%s' "${ISO}")"
-          MAX_ASSET_BYTES=2147483648  # GitHub Releases 2 GiB per-asset limit
-          SHA256="$(awk '{print $1}' "out/${ISO_BASE}.sha256")"
-
-          if [ -n "${INPUT_TAG:-}" ]; then
-            TAG="${INPUT_TAG}"
-          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            TAG="v$(date -u +%Y.%m.%d)"
-          fi
-
-          ASSETS=("out/${ISO_BASE}.sha256" "out/el-torito.txt")
-          NOTES_EXTRA=""
-
-          if [ "${ISO_BYTES}" -le "${MAX_ASSET_BYTES}" ]; then
-            echo "ISO size (${ISO_BYTES} bytes) fits within GitHub Releases 2 GiB limit."
-            ASSETS+=("${ISO}")
-          else
-            echo "ISO size (${ISO_BYTES} bytes) exceeds 2 GiB limit; splitting into 1900M parts..."
-            mkdir -p out/parts
-            split -b 1900M "${ISO}" "out/parts/${ISO_BASE}.part-"
-            for p in out/parts/"${ISO_BASE}".part-*; do
-              ASSETS+=("${p}")
-            done
-            NOTES_EXTRA="> **Note:** ISO exceeded GitHub Releases' 2 GiB single-file limit and was split. Reassemble with:
-          > \`\`\`bash
-          > cat ${ISO_BASE}.part-* > ${ISO_BASE} && sha256sum -c ${ISO_BASE}.sha256
-          > \`\`\`"
-          fi
-
-          cat > /tmp/release-notes.md <<EOF
-          ## Osprey OS \`${TAG}\`
-
-          - **File:** \`${ISO_BASE}\` (${ISO_BYTES} bytes)
-          - **SHA-256:** \`${SHA256}\`
-          - **Boot:** Hybrid UEFI (GRUB) + BIOS (Syslinux) Live ISO · Limine + signed UKIs on install
-          - **Installer:** \`osprey-dory\` (16 Athena OS desktop environments)
-
-          ${NOTES_EXTRA}
-          EOF
-
-          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            echo "Updating existing release ${TAG}..."
-            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-              --title "Osprey OS ${TAG}" --notes-file /tmp/release-notes.md
-            gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber "${ASSETS[@]}"
-          else
-            echo "Creating release ${TAG}..."
-            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" \
-              --title "Osprey OS ${TAG}" --notes-file /tmp/release-notes.md "${ASSETS[@]}"
-          fi
-
-      - name: Upload ISO + SHA-256 to Cloudflare R2 (optional)
-        if: inputs.upload_to_r2 == true
+      - name: Upload ISO + SHA-256 + latest alias to Cloudflare R2
+        if: inputs.upload_to_r2 != false
         run: |
           set -euo pipefail
           if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ] || \
              [ -z "${R2_ENDPOINT:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
-            echo "R2 secrets not configured on this repo; skipping R2 upload."
-            exit 0
+            echo "ERROR: R2 secrets (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT, R2_BUCKET) are not configured on this repo." >&2
+            exit 1
           fi
           ISO="$(ls out/osprey-os-*.iso | head -n 1)"
           ISO_BASE="$(basename "${ISO}")"
+          ISO_BYTES="$(stat -c '%s' "${ISO}")"
+          SHA256="$(awk '{print $1}' "out/${ISO_BASE}.sha256")"
+          LATEST_ISO="osprey-os-latest-x86_64.iso"
+
+          # Versioned archive
           aws s3 cp "${ISO}" "s3://${R2_BUCKET}/iso/${ISO_BASE}" --endpoint-url "${R2_ENDPOINT}"
           aws s3 cp "out/${ISO_BASE}.sha256" "s3://${R2_BUCKET}/iso/${ISO_BASE}.sha256" --endpoint-url "${R2_ENDPOINT}"
+
+          # Stable latest alias used by the website Download button
+          aws s3 cp "${ISO}" "s3://${R2_BUCKET}/iso/${LATEST_ISO}" --endpoint-url "${R2_ENDPOINT}"
+          printf '%s  %s\n' "${SHA256}" "${LATEST_ISO}" > "out/${LATEST_ISO}.sha256"
+          aws s3 cp "out/${LATEST_ISO}.sha256" "s3://${R2_BUCKET}/iso/${LATEST_ISO}.sha256" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 cp "out/el-torito.txt" "s3://${R2_BUCKET}/iso/el-torito.txt" --endpoint-url "${R2_ENDPOINT}"
+
+          # Metadata JSON for automatic website updates
+          printf '{"filename":"%s","size_bytes":%s,"sha256":"%s","url":"%s/iso/%s","sha256_url":"%s/iso/%s.sha256"}\n' \
+            "${ISO_BASE}" "${ISO_BYTES}" "${SHA256}" \
+            "${R2_PUBLIC_URL%/}" "${LATEST_ISO}" \
+            "${R2_PUBLIC_URL%/}" "${LATEST_ISO}" > out/latest.json
+          aws s3 cp out/latest.json "s3://${R2_BUCKET}/iso/latest.json" \
+            --content-type "application/json" --endpoint-url "${R2_ENDPOINT}"
+
           echo "Uploaded:"
           echo "  ${R2_PUBLIC_URL%/}/iso/${ISO_BASE}"
-          echo "  ${R2_PUBLIC_URL%/}/iso/${ISO_BASE}.sha256"
+          echo "  ${R2_PUBLIC_URL%/}/iso/${LATEST_ISO}"
+          echo "  ${R2_PUBLIC_URL%/}/iso/${LATEST_ISO}.sha256"
 
       - name: Upload checksum & El Torito report
         uses: actions/upload-artifact@v7
@@ -221,6 +169,7 @@ jobs:
           path: |
             out/*.sha256
             out/el-torito.txt
+            out/latest.json
           retention-days: 7
 
       - name: Upload ISO artifact (optional)

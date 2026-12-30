@@ -41,8 +41,24 @@ REMOTE_PREFIX="s3://${R2_BUCKET}/${REPO_NAME}/os/${REPO_ARCH}"
 STAGE="${WORK_DIR}/stage"
 mkdir -p "${STAGE}"
 
-echo ">> Downloading Athena repo DB from ${ATHENA_BASE_URL}/athena.db ..."
-curl -fsSL -o "${WORK_DIR}/athena.db" "${ATHENA_BASE_URL}/athena.db"
+MIRRORS=(
+  "${ATHENA_BASE_URL}"
+  "https://ftp.halifax.rwth-aachen.de/athena/os/${REPO_ARCH}"
+  "https://sync.athenaos.org/athena/os/${REPO_ARCH}"
+)
+
+db_fetched=false
+for base in "${MIRRORS[@]}"; do
+  echo ">> Downloading Athena repo DB from ${base}/athena.db ..."
+  if curl -fsSL --retry 2 -o "${WORK_DIR}/athena.db" "${base}/athena.db"; then
+    db_fetched=true
+    break
+  fi
+done
+if [[ "${db_fetched}" != true ]]; then
+  echo "ERROR: Could not download athena.db from any mirror." >&2
+  exit 1
+fi
 
 echo ">> Parsing package filenames from athena.db ..."
 mapfile -t ALL_FILES < <(
@@ -62,6 +78,7 @@ PY
 echo ">> Found ${#ALL_FILES[@]} package(s) in athena.db"
 
 TO_UPLOAD=()
+MISSING=()
 SKIPPED=0
 for fname in "${ALL_FILES[@]}"; do
   if [[ -n "${SKIP_REGEX}" && "${fname}" =~ ${SKIP_REGEX} ]]; then
@@ -69,16 +86,36 @@ for fname in "${ALL_FILES[@]}"; do
     ((SKIPPED+=1))
     continue
   fi
-  echo "   GET : ${fname}"
-  curl -fsSL --retry 3 -o "${STAGE}/${fname}" "${ATHENA_BASE_URL}/${fname}"
-  zstd -tq "${STAGE}/${fname}"
-  TO_UPLOAD+=("${STAGE}/${fname}")
+  encoded="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "${fname}")"
+  fetched=false
+  for base in "${MIRRORS[@]}"; do
+    if curl -fsSL --retry 2 -o "${STAGE}/${fname}" "${base}/${encoded}"; then
+      if [[ "${fname}" == *.zst ]] && ! zstd -tq "${STAGE}/${fname}"; then
+        echo "   WARN: invalid zstd from ${base} for ${fname}, trying next mirror"
+        rm -f "${STAGE}/${fname}"
+        continue
+      fi
+      echo "   GET : ${fname} (from ${base})"
+      TO_UPLOAD+=("${STAGE}/${fname}")
+      fetched=true
+      break
+    fi
+  done
+  if [[ "${fetched}" != true ]]; then
+    echo "   WARN: 404/unavailable on all mirrors, skipping ${fname}"
+    rm -f "${STAGE}/${fname}"
+    MISSING+=("${fname}")
+  fi
 done
 
-echo ">> Downloaded ${#TO_UPLOAD[@]} package(s), skipped ${SKIPPED}."
+echo ">> Downloaded ${#TO_UPLOAD[@]} package(s), skipped ${SKIPPED}, missing ${#MISSING[@]}."
+if [[ ${#MISSING[@]} -gt 0 ]]; then
+  printf '>> Missing packages (skipped):\n'
+  printf '   - %s\n' "${MISSING[@]}"
+fi
 if [[ ${#TO_UPLOAD[@]} -eq 0 ]]; then
-  echo "Nothing to upload."
-  exit 0
+  echo "ERROR: No packages downloaded." >&2
+  exit 1
 fi
 
 # Pull existing osprey DB from R2 if present so we merge instead of overwriting

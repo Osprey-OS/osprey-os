@@ -4,5 +4,5 @@ ID=osprey
 ID_LIKE="cachyos arch"
 BUILD_ID=rolling
 ANSI_COLOR="38;2;0;180;216"
-HOME_URL="https://github.com/osprey-os"
+HOME_URL="https://osprey-os.github.io"
 LOGO=osprey

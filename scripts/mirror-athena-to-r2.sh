@@ -144,7 +144,17 @@ if [[ -n "${GPG_KEY_ID:-}" ]]; then
 fi
 
 echo ">> Updating ${REPO_NAME}.db.tar.gz ..."
-repo-add "${REPO_ADD_ARGS[@]}" "${STAGE}/${REPO_NAME}.db.tar.gz" "${TO_UPLOAD[@]}"
+repo-add "${STAGE}/${REPO_NAME}.db.tar.gz" "${TO_UPLOAD[@]}"
+
+if [[ -n "${GPG_KEY_ID:-}" ]]; then
+  for db in "${STAGE}/${REPO_NAME}.db.tar.gz" "${STAGE}/${REPO_NAME}.files.tar.gz"; do
+    rm -f "${db}.sig"
+    gpg --batch --yes --passphrase-file "${PASS_FILE}" --pinentry-mode loopback \
+      -u "${GPG_KEY_ID}" --detach-sign --no-armor "${db}"
+    [[ -s "${db}.sig" ]] || { echo "ERROR: Empty signature for ${db}" >&2; exit 1; }
+    gpg --verify "${db}.sig" "${db}"
+  done
+fi
 
 echo ">> Uploading packages and signatures to ${REMOTE_PREFIX} ..."
 for f in "${TO_UPLOAD[@]}"; do

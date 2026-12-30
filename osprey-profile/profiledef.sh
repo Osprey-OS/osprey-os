@@ -8,12 +8,11 @@ iso_application="Osprey OS Purple Team Live/Install ISO"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="osprey"
 buildmodes=('iso')
-# GRUB for UEFI Live ISO (no systemd-boot / no efiboot/).
-# Note: archiso 80+ (repo ships 92-1) unified uefi-x64.grub.esp and
-# uefi-x64.grub.eltorito into uefi.grub.
+# GRUB for UEFI Live ISO + unified Syslinux for BIOS (no systemd-boot / no efiboot/).
+# Note: archiso 80+ (repo ships 92-1) unified bios.syslinux.{mbr,eltorito} into
+# `bios.syslinux` and uefi-x64.grub.{esp,eltorito} into `uefi.grub`.
 bootmodes=(
-  'bios.syslinux.mbr'
-  'bios.syslinux.eltorito'
+  'bios.syslinux'
   'uefi.grub'
 )
 arch="x86_64"

@@ -73,9 +73,15 @@ jobs:
             || pacman-key --recv-keys A3F78B994C2171D5 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key 5A34EB551197A065F8A401AFA3F78B994C2171D5
 
-          # BlackArch
-          pacman-key --recv-keys 4345771566D76038C7FEB43863EC0ADBEA87E4E3 --keyserver keyserver.ubuntu.com
+          # BlackArch (DB signer + keyring signer, then populate full keyring)
+          pacman-key --recv-keys \
+            4345771566D76038C7FEB43863EC0ADBEA87E4E3 \
+            F9A6E68A711354D84A9B91637533BAFE69A25079 \
+            --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key 4345771566D76038C7FEB43863EC0ADBEA87E4E3
+          pacman-key --lsign-key F9A6E68A711354D84A9B91637533BAFE69A25079
+          pacman -U --noconfirm 'https://blackarch.org/keyring/blackarch-keyring.pkg.tar.zst' || true
+          pacman-key --populate blackarch || true
 
           # Chaotic-AUR
           pacman-key --recv-keys 3056513887B78AEB --keyserver keyserver.ubuntu.com
@@ -85,8 +91,12 @@ jobs:
             'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'
           pacman-key --populate chaotic
 
-          # Optional: Osprey OS repository signing public key (when [osprey] is enabled)
-          if [ -n "${OSPREY_GPG_PUBLIC_KEY:-}" ]; then
+          # Osprey OS repository PUBLIC signing key (checked into profile keyring)
+          if [ -f osprey-profile/airootfs/usr/share/pacman/keyrings/osprey.gpg ]; then
+            echo "Importing Osprey OS public keyring..."
+            pacman-key --add osprey-profile/airootfs/usr/share/pacman/keyrings/osprey.gpg
+            pacman-key --lsign-key 24179CD0F9BCE275CD3B747230C7DA59AC29EE1A
+          elif [ -n "${OSPREY_GPG_PUBLIC_KEY:-}" ]; then
             echo "Importing OSPREY_GPG_PUBLIC_KEY..."
             KEY_FILE="$(mktemp)"
             printf '%s\n' "${OSPREY_GPG_PUBLIC_KEY}" > "${KEY_FILE}"

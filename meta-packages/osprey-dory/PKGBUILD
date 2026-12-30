@@ -1,7 +1,7 @@
 # Maintainer: Osprey OS
 pkgname=osprey-dory
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Osprey OS terminal installer (Limine + signed UKIs fork of Athena OS dory)"
 arch=('x86_64')
 url="https://github.com/jacksonstewart/dory"
@@ -10,18 +10,23 @@ provides=('dory')
 conflicts=('dory')
 depends=(
   'arch-install-scripts'
+  'bat'
   'dosfstools'
   'efibootmgr'
   'gcc-libs'
   'glibc'
   'limine'
   'mokutil'
+  'ntfs-3g'
   'parted'
   'rate-mirrors'
   'sbctl'
   'sbsigntools'
   'shim-signed'
   'systemd-ukify'
+  'unzip'
+  'whois'
+  'xfsprogs'
 )
 optdepends=(
   # Target-system packages installed into /mnt by dory (NOT in Live ISO depends,

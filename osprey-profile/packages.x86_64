@@ -152,6 +152,12 @@ espeakup
 rhvoice
 rhvoice-voice-slt
 speech-dispatcher
+# Runtime utilities required by osprey-dory (whois provides mkpasswd!)
+whois
+bat
+xfsprogs
+ntfs-3g
+unzip
 
 #######################################################
 ###             INSTALLER (DORY — LIMINE)           ###

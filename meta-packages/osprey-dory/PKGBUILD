@@ -15,8 +15,6 @@ depends=(
   'gcc-libs'
   'glibc'
   'limine'
-  'limine-mkinitcpio-hook'
-  'limine-snapper-sync'
   'mokutil'
   'parted'
   'rate-mirrors'
@@ -26,6 +24,10 @@ depends=(
   'systemd-ukify'
 )
 optdepends=(
+  # Target-system packages installed into /mnt by dory (NOT in Live ISO depends,
+  # because limine-mkinitcpio-hook aborts mkarchiso when /efi is absent):
+  'limine-mkinitcpio-hook: installed onto target system by dory for kernel updates'
+  'limine-snapper-sync: installed onto target system by dory for Btrfs snapshots'
   'espeakup: console screen reader support'
   'rhvoice: speech synthesis for accessible installs'
   'rhvoice-voice-slt: default English voice for dory'

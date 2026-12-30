@@ -1,0 +1,154 @@
+name: Build Osprey OS ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_r2:
+        description: "Upload built ISO + SHA-256 to Cloudflare R2 (requires R2_* secrets on this repo)"
+        required: false
+        type: boolean
+        default: true
+      upload_artifact:
+        description: "Upload ISO + SHA-256 as a GitHub Actions artifact (1-day retention)"
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osprey-iso-build
+  cancel-in-progress: false
+
+jobs:
+  build-iso:
+    name: Build x86_64 Live ISO (GRUB UEFI + Syslinux BIOS)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      OSPREY_GPG_PUBLIC_KEY: ${{ secrets.OSPREY_GPG_PUBLIC_KEY }}
+      R2_PUBLIC_URL: https://pub-bf67e66a8c2b4b448f0aaf2788965dd3.r2.dev
+    steps:
+      - name: Checkout osprey-os
+        uses: actions/checkout@v6
+
+      - name: Install ISO build dependencies
+        run: |
+          set -euo pipefail
+          pacman-key --init
+          pacman -Syu --noconfirm --needed \
+            archiso grub syslinux libisoburn dosfstools mtools squashfs-tools aws-cli curl
+
+      - name: Trust third-party repository keyrings
+        run: |
+          set -euo pipefail
+          # CachyOS
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+
+          # Athena OS (Antonio Voza <vozaanthony@gmail.com>)
+          pacman-key --recv-keys A3F78B994C2171D5 --keyserver keys.openpgp.org \
+            || pacman-key --recv-keys A3F78B994C2171D5 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key 5A34EB551197A065F8A401AFA3F78B994C2171D5
+
+          # BlackArch
+          pacman-key --recv-keys 4345771566D76038C7FEB43863EC0ADBEA87E4E3 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key 4345771566D76038C7FEB43863EC0ADBEA87E4E3
+
+          # Chaotic-AUR
+          pacman-key --recv-keys 3056513887B78AEB --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key 3056513887B78AEB
+          pacman -U --noconfirm \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' \
+            'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'
+          pacman-key --populate chaotic
+
+          # Optional: Osprey OS repository signing public key (when [osprey] is enabled)
+          if [ -n "${OSPREY_GPG_PUBLIC_KEY:-}" ]; then
+            echo "Importing OSPREY_GPG_PUBLIC_KEY..."
+            KEY_FILE="$(mktemp)"
+            printf '%s\n' "${OSPREY_GPG_PUBLIC_KEY}" > "${KEY_FILE}"
+            pacman-key --add "${KEY_FILE}"
+            FPR=$(gpg --homedir /etc/pacman.d/gnupg --with-colons --show-keys "${KEY_FILE}" \
+              | awk -F: '/^fpr:/ {print $10; exit}')
+            if [ -n "${FPR}" ]; then
+              pacman-key --lsign-key "${FPR}"
+            fi
+            rm -f "${KEY_FILE}"
+          fi
+
+      - name: Check disk space
+        run: df -h
+
+      - name: Build ISO with mkarchiso
+        run: |
+          set -euo pipefail
+          rm -rf work out
+          mkarchiso -v -w work -o out ./osprey-profile
+          ls -lh out/
+
+      - name: Verify UEFI and BIOS El Torito boot catalog & generate SHA-256
+        run: |
+          set -euo pipefail
+          ISO="$(ls out/osprey-os-*.iso | head -n 1)"
+          ISO_BASE="$(basename "${ISO}")"
+          xorriso -indev "${ISO}" -report_el_torito plain | tee "out/el-torito.txt"
+          grep -q "UEFI" "out/el-torito.txt" || {
+            echo "ERROR: Built ISO is missing a UEFI El Torito boot image!" >&2
+            exit 1
+          }
+          grep -q "BIOS" "out/el-torito.txt" || {
+            echo "ERROR: Built ISO is missing a BIOS El Torito boot image!" >&2
+            exit 1
+          }
+          (cd out && sha256sum "${ISO_BASE}" > "${ISO_BASE}.sha256")
+          cat "out/${ISO_BASE}.sha256"
+
+      - name: Upload ISO + SHA-256 to Cloudflare R2
+        if: inputs.upload_to_r2 != false
+        run: |
+          set -euo pipefail
+          if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ] || \
+             [ -z "${R2_ENDPOINT:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "R2 secrets not configured on this repo; skipping R2 upload."
+            exit 0
+          fi
+          ISO="$(ls out/osprey-os-*.iso | head -n 1)"
+          ISO_BASE="$(basename "${ISO}")"
+          aws s3 cp "${ISO}" "s3://${R2_BUCKET}/iso/${ISO_BASE}" --endpoint-url "${R2_ENDPOINT}"
+          aws s3 cp "out/${ISO_BASE}.sha256" "s3://${R2_BUCKET}/iso/${ISO_BASE}.sha256" --endpoint-url "${R2_ENDPOINT}"
+          echo "Uploaded:"
+          echo "  ${R2_PUBLIC_URL%/}/iso/${ISO_BASE}"
+          echo "  ${R2_PUBLIC_URL%/}/iso/${ISO_BASE}.sha256"
+
+      - name: Upload checksum & El Torito report
+        uses: actions/upload-artifact@v7
+        with:
+          name: osprey-iso-metadata
+          path: |
+            out/*.sha256
+            out/el-torito.txt
+          retention-days: 7
+
+      - name: Upload ISO artifact (optional)
+        if: inputs.upload_artifact == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: osprey-os-iso
+          path: out/osprey-os-*.iso
+          retention-days: 1
+          compression-level: 0
+
+      - name: Clean mkarchiso work directory
+        if: always()
+        run: rm -rf work

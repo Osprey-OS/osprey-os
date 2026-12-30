@@ -7,7 +7,7 @@
 # never overwritten. Set SKIP_REGEX="" to mirror literally every package.
 #
 # Required env vars:
-#   R2_ENDPOINT            e.g. https://81c2a054773b9b6bafd83c228d53b1c8.r2.cloudflarestorage.com
+#   R2_ENDPOINT            e.g. https://<account-id>.r2.cloudflarestorage.com
 #   R2_BUCKET              e.g. osprey
 #   AWS_ACCESS_KEY_ID      R2 API token access key ID
 #   AWS_SECRET_ACCESS_KEY  R2 API token secret access key

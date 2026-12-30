@@ -8,7 +8,6 @@ license=('MIT')
 depends=(
   'audit'
   'bpf'
-  'bpftool'
   'libbpf'
   'lynis'
   'rkhunter'

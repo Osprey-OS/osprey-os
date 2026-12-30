@@ -22,7 +22,7 @@ Osprey OS is a lean Purple Team pentesting and host-defense Linux distribution b
 - `dory/` — Athena OS's Rust terminal installer modified to deploy **Limine + signed UKIs (+ shim MOK)** to `/efi` instead of `systemd-boot`, while keeping **all 16 Athena OS desktop environments**:
   - Athena-configured: GNOME (`athena-gnome-config`), KDE Plasma (`athena-plasma-base`), Cinnamon (`athena-cinnamon-base`), MATE (`athena-mate-base`), XFCE Refined (`athena-xfce-refined`), XFCE Picom (`athena-xfce-picom`), Bspwm (`athena-bspwm-config`).
   - Upstream Arch/CachyOS: Hyprland, Sway, i3, Budgie, LXQt, Awesome, Herbstluftwm, Enlightenment, Onyx.
-- `meta-packages/` — PKGBUILDs for `osprey-recon`, `osprey-web`, `osprey-reversing`, and `osprey-defense`.
+- `meta-packages/` — PKGBUILDs for `osprey-dory`, `osprey-recon`, `osprey-web`, `osprey-reversing`, and `osprey-defense`.
 
 ## Secure Boot (Installed System: Limine + Signed UKIs)
 
@@ -45,17 +45,22 @@ On the **installed system**, Osprey OS uses Limine v12 to chainload Athena-style
 
 ## Manual Prerequisites (Run in Your Terminal)
 
-1. Install build and UEFI testing tools:
+1. Install ISO build tools (you do **not** need `qemu-full` or `edk2-ovmf` if testing in your own hypervisor such as VMware Workstation):
    ```bash
-   sudo pacman -S archiso qemu-full edk2-ovmf grub syslinux
+   sudo pacman -S archiso grub syslinux
    ```
 
-2. Ensure your host keyring trusts CachyOS (and BlackArch if not already configured):
+2. Ensure your host keyring trusts CachyOS and Athena (plus BlackArch/Chaotic-AUR if not already configured):
    ```bash
+   # CachyOS
    sudo pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
    sudo pacman-key --lsign-key F3B607488DB35A47
+
+   # Athena OS (Antonio Voza <vozaanthony@gmail.com>, needed for Athena DE packages)
+   sudo pacman-key --recv-keys A3F78B994C2171D5 --keyserver keys.openpgp.org
+   sudo pacman-key --lsign-key 5A34EB551197A065F8A401AFA3F78B994C2171D5
    ```
-   *(If BlackArch is not yet configured on your host, import its keyring with `blackarch-keyring`.)*
+   *(Offline alternative from this repo: extract `usr/share/pacman/keyrings/athena.gpg` from `osprey/src/os-specific/system/athena-keyring/athena-keyring.tar.gz` and run `sudo pacman-key --add` + `--lsign-key 5A34EB551197A065F8A401AFA3F78B994C2171D5`.)*
 
 3. *(Optional)* Verify `limine` resolves against your repos:
    ```bash
@@ -72,22 +77,31 @@ On the **installed system**, Osprey OS uses Limine v12 to chainload Athena-style
    ```
    *(Publish built packages to a local repo such as `file:///opt/osprey-repo` and uncomment `[osprey-local]` in `osprey-profile/pacman.conf` before running `mkarchiso`.)*
 
-## Build & UEFI Test (Run Manually)
+## Build & Test in Your Own Hypervisor (Run Manually)
 
 ```bash
 sudo mkarchiso -v -w work/ -o out/ ./osprey-profile
-run_archiso -u -i out/osprey-*.iso
 ```
+
+The resulting `out/osprey-os-*.iso` is a standard hybrid **UEFI (GRUB) + legacy BIOS (Syslinux)** ISO that boots directly in **VMware Workstation**, VirtualBox, Proxmox, or any other hypervisor.
+
+### Recommended VM Settings (e.g., VMware Workstation)
+- **Guest OS:** Other Linux 6.x kernel 64-bit
+- **Firmware:** **UEFI** *(required by `dory` for Limine + UKI installs)*
+- **Secure Boot:** **Disabled** while booting the Live ISO *(unsigned GRUB)*; you can enable it after installing and enrolling the MOK cert on first boot
+- **Memory / CPU:** 4 GB+ RAM, 2+ vCPUs
+- **Disk:** 30 GB+ (SATA or NVMe) if testing a full `dory` installation
+- **Display:** Enable 3D acceleration if installing a full desktop environment via `dory`
 
 ### Verification Checklist
 
 - `out/osprey-os-*.iso` builds without missing-package or permission errors.
-- Booting with `run_archiso -u -i out/osprey-*.iso` opens the **GRUB** menu (no `systemd-boot`).
-- Inside the live environment, `grep -rn "limine" /etc/calamares/modules/` confirms `limine` is active.
-- After installing via `cachyos-calamares` onto a test disk, rebooting loads **Limine** with the `linux-cachyos` entry.
+- Booting the ISO in UEFI mode opens the **GRUB** menu (no `systemd-boot`).
+- Running `sudo dory` on the Live ISO detects the VM, offers all 16 Athena OS desktop environments, and installs **Limine + signed UKIs** onto `/efi`.
+- After installation, rebooting loads the **Limine** menu with the `linux-aegis-offensive` UKI entry (and prompts MOK Manager if Secure Boot is enabled).
 
 ## Next Steps
 
-- Build and package your modified `./dory/` (`cargo build --release`) into `/opt/osprey-repo` as `osprey-dory`, and uncomment it in `osprey-profile/packages.x86_64`. Do **not** install Athena's upstream `dory` package (it still deploys `systemd-boot`).
+- Build and package your modified `dory` via `meta-packages/osprey-dory/PKGBUILD` (`cd meta-packages/osprey-dory && makepkg -s`), copy the `.pkg.tar.zst` into `/opt/osprey-repo`, run `repo-add`, and uncomment `osprey-dory` in `osprey-profile/packages.x86_64`. Do **not** install Athena's upstream `dory` package (it still deploys `systemd-boot`).
 - Package your C++/Qt6 Osprey threat-detection app as `osprey-app` in `/opt/osprey-repo` and uncomment it in `osprey-profile/packages.x86_64`.
 - Uncomment any out-of-tree DKMS wireless drivers your test adapters require.

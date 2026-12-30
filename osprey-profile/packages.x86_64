@@ -49,15 +49,16 @@ testdisk
 #######################################################
 ###            BOOTLOADERS (NO systemd-boot)        ###
 #######################################################
-# GRUB + Syslinux power the Live ISO; Limine powers the installed system.
+# GRUB + Syslinux power the Live ISO. Limine powers the installed system:
+# `limine-mkinitcpio-hook` and `limine-snapper-sync` are installed by dory
+# onto the target system (not in the Live ISO chroot, where /efi does not exist
+# and those hooks override mkinitcpio and break initramfs generation).
 grub
 syslinux
 efibootmgr
 os-prober
 edk2-shell
 limine
-limine-mkinitcpio-hook
-limine-snapper-sync
 # Secure Boot + Athena-style signed UKI pipeline (used by /usr/local/bin/rebuild-ukis)
 systemd-ukify
 sbsigntools
@@ -92,7 +93,7 @@ ethtool
 aircrack-ng
 tcpdump
 iproute2
-dnsutils
+bind
 openbsd-netcat
 openssh
 nftables
@@ -108,7 +109,6 @@ ufw
 # Core monitoring & auditing stack (fanotify / inotify / eBPF)
 audit
 bpf
-bpftool
 libbpf
 strace
 lsof

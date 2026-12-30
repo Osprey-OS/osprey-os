@@ -1,0 +1,2 @@
+# Osprey OS mirrorlist (Cloudflare R2)
+Server = https://pub-bf67e66a8c2b4b448f0aaf2788965dd3.r2.dev/$repo/os/$arch

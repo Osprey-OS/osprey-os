@@ -10,7 +10,7 @@ depends=(
   'rustscan'
   'masscan'
   'whois'
-  'dnsutils'
+  'bind'
   'traceroute'
   'tcpdump'
   'wireshark-cli'

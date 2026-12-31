@@ -1,5 +1,5 @@
 NAME="Osprey OS"
-PRETTY_NAME="Osprey OS (Purple Team / CachyOS Base)"
+PRETTY_NAME="Osprey OS"
 ID=osprey
 ID_LIKE="cachyos arch"
 BUILD_ID=rolling
